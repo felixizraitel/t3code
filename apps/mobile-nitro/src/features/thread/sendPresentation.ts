@@ -38,6 +38,20 @@ export const FOLLOW_UP_ACTION_SUBTITLE: Record<ActiveTurnComposerAction, string>
   restart: msg("Start the turn over with this message"),
 };
 
+/** What Send shows and does while the opposite-action modifier is held. */
+export function alternateSendPresentation(
+  presentation: ComposerSendPresentation,
+  resolve: MessageResolver = mNow,
+): Pick<ComposerSendPresentation, "label" | "icon" | "action"> {
+  const { alternate } = presentation;
+  if (alternate === null) return presentation;
+  return {
+    label: resolve(ACTION_LABEL[alternate]),
+    icon: ACTION_ICON[alternate],
+    action: alternate,
+  };
+}
+
 export function resolveComposerSendPresentation(
   input: {
     readonly editingQueuedMessage: boolean;

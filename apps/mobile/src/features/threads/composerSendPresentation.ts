@@ -21,11 +21,28 @@ export interface ComposerSendPresentation {
   readonly offersFollowUpChoice: boolean;
 }
 
+const actionIcon = (action: ActiveTurnComposerAction) =>
+  action === "steer" ? "arrow.turn.left.up" : "list.number";
+
 const ACTION_LABEL: Record<ActiveTurnComposerAction, string | Msg> = {
   queue: msg({ context: "verb, sends the message after the current turn" })`Queue`,
   steer: msg({ context: "verb, sends the message into the running turn" })`Steer`,
   restart: msg({ context: "verb, restarts the turn with the message" })`Restart`,
 };
+
+/** What Send shows and does while the opposite-action modifier is held. */
+export function alternateSendPresentation(
+  presentation: ComposerSendPresentation,
+  resolve: MessageResolver = mSource,
+): Pick<ComposerSendPresentation, "label" | "icon" | "action"> {
+  const { alternate } = presentation;
+  if (alternate === null) return presentation;
+  return {
+    label: resolve(ACTION_LABEL[alternate]),
+    icon: actionIcon(alternate),
+    action: alternate,
+  };
+}
 
 export function resolveComposerSendPresentation(
   input: {
@@ -61,7 +78,7 @@ export function resolveComposerSendPresentation(
   const alternate = alternateComposerDispatchAction(action);
   return {
     label: resolve(ACTION_LABEL[action]),
-    icon: action === "steer" ? "arrow.turn.left.up" : "list.number",
+    icon: actionIcon(action),
     action,
     alternate: input.canSteer ? alternate : null,
     offersFollowUpChoice: input.canSteer,

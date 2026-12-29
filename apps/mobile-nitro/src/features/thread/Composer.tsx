@@ -206,7 +206,9 @@ import { ComposerFeedback } from "./ComposerFeedback.tsx";
 import { ComposerUsageLimits } from "./ComposerUsageLimits.tsx";
 import { useDictation } from "./dictation.ts";
 import { globalVoiceSession } from "../voice/voiceSession.ts";
+import { useFollowUpModifierHeld } from "../keyboard/hardwareKeyboardCommands.ts";
 import {
+  alternateSendPresentation,
   type ComposerSendPresentation,
   FOLLOW_UP_ACTION_LABEL,
   FOLLOW_UP_ACTION_SUBTITLE,
@@ -359,11 +361,14 @@ function SendButton(props: {
   const actions = [presentation.action, presentation.alternate].filter(
     (action): action is ActiveTurnComposerAction => action !== null,
   );
+  const alternate = useFollowUpModifierHeld() && presentation.alternate !== null;
+  const shown = alternate ? alternateSendPresentation(presentation, m) : presentation;
+  const press = () => props.onSend(alternate ? (shown.action ?? undefined) : undefined);
   return (
     <RoundButton
-      icon={presentation.icon}
-      title={presentation.label}
-      onPress={() => props.onSend()}
+      icon={shown.icon}
+      title={shown.label}
+      onPress={press}
       filled
       large={props.large}
       enabled={props.enabled}
@@ -380,7 +385,7 @@ function SendButton(props: {
               on: action === presentation.action,
             }))}
             onSelect={(id) => props.onSend(id as ActiveTurnComposerAction)}
-            onPress={() => props.onSend()}
+            onPress={press}
           />
         ) : null
       }

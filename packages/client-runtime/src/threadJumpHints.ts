@@ -9,6 +9,8 @@ const THREAD_JUMP_SLOTS = 9;
 export interface ThreadJumpHints extends ClockStore<boolean> {
   /** Native key capture reports the jump modifier pressed on its own, or let go. */
   readonly setModifierHeld: (held: boolean) => void;
+  /** Whether that modifier is down right now, without the hints' delay. */
+  readonly modifierHeld: ClockStore<boolean>;
   /**
    * The row keys the jump shortcuts open, in order. While the hints show, this is the order at
    * their first read, so incoming activity cannot move a number off the row it labels.
@@ -18,6 +20,7 @@ export interface ThreadJumpHints extends ClockStore<boolean> {
 
 export function createThreadJumpHints(delayMs = THREAD_JUMP_HINT_SHOW_DELAY_MS): ThreadJumpHints {
   const listeners = new Set<() => void>();
+  const heldListeners = new Set<() => void>();
   let held = false;
   let visible = false;
   let frozen: ReadonlyArray<string> | null = null;
@@ -38,6 +41,7 @@ export function createThreadJumpHints(delayMs = THREAD_JUMP_HINT_SHOW_DELAY_MS):
     setModifierHeld: (next) => {
       if (held === next) return;
       held = next;
+      for (const listener of heldListeners) listener();
       stopDeadline();
       stopDeadline = () => {};
       frozen = null;
@@ -46,6 +50,13 @@ export function createThreadJumpHints(delayMs = THREAD_JUMP_HINT_SHOW_DELAY_MS):
         return;
       }
       stopDeadline = deadlineStore(deadlineAfter(delayMs)).subscribe(() => setVisible(true));
+    },
+    modifierHeld: {
+      subscribe: (listener) => {
+        heldListeners.add(listener);
+        return () => heldListeners.delete(listener);
+      },
+      getSnapshot: () => held,
     },
     order: (liveKeys) => {
       if (!visible) return liveKeys;

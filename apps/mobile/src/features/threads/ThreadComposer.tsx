@@ -134,7 +134,9 @@ import {
   type ForkLatest,
 } from "@t3tools/client-runtime/state/composer-dispatch";
 import type { FollowUpBehavior } from "../../lib/followUpBehavior";
+import { useFollowUpModifierHeld } from "../keyboard/useFollowUpModifierHeld";
 import {
+  alternateSendPresentation,
   resolveComposerSendPresentation,
   type ComposerSendPresentation,
 } from "./composerSendPresentation";
@@ -256,7 +258,7 @@ const FOLLOW_UP_ACTION_SUBTITLE = {
 
 function SendActionButton(props: {
   readonly size?: "regular" | "large";
-  readonly accessibilityLabel: string;
+  readonly blockedReason: string | null;
   readonly presentation: ComposerSendPresentation;
   readonly disabled: boolean;
   readonly onSend: (followUp?: ActiveTurnComposerAction) => void;
@@ -264,14 +266,16 @@ function SendActionButton(props: {
   const { presentation } = props;
   const gt = useGT();
   const m = useMessages();
+  const alternate = useFollowUpModifierHeld() && presentation.alternate !== null;
+  const shown = alternate ? alternateSendPresentation(presentation, m) : presentation;
   const button = (
     <ComposerActionButton
-      accessibilityLabel={props.accessibilityLabel}
+      accessibilityLabel={props.blockedReason ?? shown.label}
       size={props.size}
-      icon={presentation.icon}
+      icon={shown.icon}
       variant="primary"
       disabled={props.disabled}
-      onPress={() => props.onSend()}
+      onPress={() => props.onSend(alternate ? (shown.action ?? undefined) : undefined)}
     />
   );
   if (!presentation.offersFollowUpChoice || presentation.action === null || props.disabled) {
@@ -444,7 +448,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     },
     messages,
   );
-  const sendLabel = sendPresentation.label;
   const openUsageLimits = useCallback(() => {
     const report = collectProviderUsageLimits(
       currentModelSelection.instanceId,
@@ -1383,7 +1386,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 ) : (
                   <SendActionButton
                     size={usesLargeControls ? "large" : "regular"}
-                    accessibilityLabel={sendBlockedReason ?? sendLabel}
+                    blockedReason={sendBlockedReason}
                     presentation={sendPresentation}
                     disabled={!canTapSend}
                     onSend={submitDraft}
